@@ -1,34 +1,88 @@
-import React from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import React, { useState, useEffect } from "react";
+import { ScrollView, Text, TouchableOpacity, View, Switch } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "../ThemeContext";
 
 export default function IoTDashboard({ navigation }) {
   const { themeStyles } = useTheme();
+  const [devices, setDevices] = useState([]);
 
-  const devices = [
-    { title:"Living Room Thermostat", value:"21°C", sub:"Humidity: 45%", icon:"thermometer" },
-    { title:"Kitchen Lights", value:"On", sub:"Brightness: 80%", icon:"lightbulb-on-outline" },
-    { title:"Security Camera", value:"Online", sub:"Live Feed", icon:"cctv" }
-  ];
+  useEffect(() => {
+    const loadDevices = async () => {
+      const saved = await AsyncStorage.getItem("devices");
+      if (saved) setDevices(JSON.parse(saved));
+    };
+    const unsubscribe = navigation.addListener("focus", loadDevices);
+    return unsubscribe;
+  }, [navigation]);
+
+  const toggleDevice = async (index) => {
+    const newDevices = [...devices];
+    newDevices[index].isOn = !newDevices[index].isOn;
+    newDevices[index].value = newDevices[index].isOn ? "On" : "Off";
+    setDevices(newDevices);
+    await AsyncStorage.setItem("devices", JSON.stringify(newDevices));
+  };
 
   return (
     <ScrollView style={themeStyles.container}>
       <Text style={themeStyles.header}>IoT Dashboard</Text>
-      {devices.map((device, i) => (
-        <TouchableOpacity
-          key={i}
-          style={themeStyles.card}
-          onPress={() => navigation.navigate("Details", device)}
-        >
-          <View style={themeStyles.cardHeader}>
-            <Text style={themeStyles.cardTitle}>{device.title}</Text>
-            <MaterialCommunityIcons name={device.icon} size={20} color="#bbb" />
-          </View>
-          <Text style={themeStyles.value}>{device.value}</Text>
-          <Text style={themeStyles.subText}>{device.sub}</Text>
-        </TouchableOpacity>
-      ))}
+
+      {/* Add Device Button */}
+      <TouchableOpacity
+        style={[themeStyles.card, { alignItems: "center" }]}
+        onPress={() => navigation.navigate("AddDevices")}
+      >
+        <MaterialCommunityIcons name="plus-circle-outline" size={30} color="#38bdf8" />
+        <Text style={[themeStyles.cardTitle, { marginTop: 10 }]}>Add Devices</Text>
+      </TouchableOpacity>
+
+      {devices.length === 0 ? (
+        <Text style={[themeStyles.subText, { textAlign: "center", marginTop: 20 }]}>
+          No devices added yet. Tap “Add Devices” above.
+        </Text>
+      ) : (
+        devices.map((device, index) => (
+          <TouchableOpacity
+            key={index}
+            style={themeStyles.card}
+            onPress={() => navigation.navigate("Details", { index, device })}
+          >
+            <View style={themeStyles.cardHeader}>
+              <Text style={themeStyles.cardTitle}>{device.name}</Text>
+              <MaterialCommunityIcons name={device.icon} size={20} color="#bbb" />
+            </View>
+
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={themeStyles.value}>{device.value}</Text>
+              <Switch
+                value={device.isOn}
+                onValueChange={() => toggleDevice(index)}
+                trackColor={{ false: "#ccc", true: "#38bdf8" }}
+                thumbColor={device.isOn ? "#fff" : "#000"}
+              />
+            </View>
+
+            <Text style={themeStyles.subText}>{device.sub}</Text>
+
+            {/* Progress Bar */}
+            <View style={{ marginTop: 10 }}>
+              <Text style={[themeStyles.subText, { marginBottom: 4 }]}>Progress: {device.progress || 0}%</Text>
+              <View style={{ height: 10, width: "100%", backgroundColor: "#334155", borderRadius: 5 }}>
+                <View
+                  style={{
+                    height: "100%",
+                    width: `${device.progress || 0}%`,
+                    backgroundColor: "#38bdf8",
+                    borderRadius: 5,
+                  }}
+                />
+              </View>
+            </View>
+          </TouchableOpacity>
+        ))
+      )}
     </ScrollView>
   );
 }

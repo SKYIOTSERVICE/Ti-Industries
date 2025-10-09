@@ -1,3 +1,4 @@
+// App.js
 import React, { useState, useEffect } from "react";
 import { View, ActivityIndicator, Button, Alert } from "react-native";
 import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
@@ -18,6 +19,7 @@ import ProfileScreen from "./screens/ProfileScreen";
 import DetailsScreen from "./screens/DetailsScreen";
 import NotificationsScreen from "./screens/NotificationsScreen";
 import ChangePasswordScreen from "./screens/ChangePasswordScreen";
+import AddDevicesScreen from "./screens/AddDevicesScreen";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -35,7 +37,6 @@ function DashboardStack() {
           style: "destructive",
           onPress: async () => {
             await signOut(auth);
-            // No manual navigation needed — auth listener handles screen switch
           },
         },
       ]
@@ -59,6 +60,7 @@ function DashboardStack() {
       />
       <Stack.Screen name="Details" component={DetailsScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
+      <Stack.Screen name="AddDevices" component={AddDevicesScreen} />
     </Stack.Navigator>
   );
 }
@@ -188,6 +190,15 @@ const darkThemeStyles = {
   detailsTitle: { fontSize: 22, fontWeight: "bold", color: "#fff", marginTop: 20 },
   detailsValue: { fontSize: 28, fontWeight: "bold", color: "#38bdf8", marginTop: 10 },
   detailsSub: { fontSize: 16, color: "#94a3b8", marginTop: 6 },
+  input: {
+    backgroundColor: "#fff",
+    color: "#000",
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#334155",
+    marginBottom: 12,
+  },
   settingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#1e293b", padding: 16, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: "#334155" },
 };
 
@@ -203,5 +214,14 @@ const lightThemeStyles = {
   detailsTitle: { fontSize: 22, fontWeight: "bold", color: "#0f172a", marginTop: 20 },
   detailsValue: { fontSize: 28, fontWeight: "bold", color: "#2563eb", marginTop: 10 },
   detailsSub: { fontSize: 16, color: "#475569", marginTop: 6 },
+  input: {
+    backgroundColor: "#000",
+    color: "#fff",
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    marginBottom: 12,
+  },
   settingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#e2e8f0", padding: 16, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: "#cbd5e1" },
 };
