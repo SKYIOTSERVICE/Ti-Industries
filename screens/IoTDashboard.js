@@ -19,10 +19,24 @@ export default function IoTDashboard({ navigation }) {
 
   const toggleDevice = async (index) => {
     const newDevices = [...devices];
-    newDevices[index].isOn = !newDevices[index].isOn;
-    newDevices[index].value = newDevices[index].isOn ? "On" : "Off";
+    const device = newDevices[index];
+
+    device.isOn = !device.isOn;
+    if (device.name === "Smart Door Lock") {
+      device.value = device.isOn ? "Locked" : "Unlocked";
+    } else if (["Living Room Thermostat", "Kitchen Lights", "Garden Sprinkler"].includes(device.name)) {
+      device.value = device.isOn ? "On" : "Off";
+    }
+
     setDevices(newDevices);
     await AsyncStorage.setItem("devices", JSON.stringify(newDevices));
+  };
+
+  const getDisplayValue = (device) => {
+    if (["Living Room Thermostat", "Kitchen Lights"].includes(device.name)) {
+      return `${device.value}`;
+    }
+    return device.value;
   };
 
   return (
@@ -55,31 +69,40 @@ export default function IoTDashboard({ navigation }) {
             </View>
 
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={themeStyles.value}>{device.value}</Text>
-              <Switch
-                value={device.isOn}
-                onValueChange={() => toggleDevice(index)}
-                trackColor={{ false: "#ccc", true: "#38bdf8" }}
-                thumbColor={device.isOn ? "#fff" : "#000"}
-              />
+              <Text style={themeStyles.value}>{getDisplayValue(device)}</Text>
+
+              {/* Toggle for ON/OFF or Locked/Unlocked */}
+              {["Living Room Thermostat", "Kitchen Lights", "Garden Sprinkler", "Smart Door Lock"].includes(device.name) && (
+                <Switch
+                  value={device.isOn}
+                  onValueChange={() => toggleDevice(index)}
+                  trackColor={{ false: "#ccc", true: "#38bdf8" }}
+                  thumbColor={device.isOn ? "#fff" : "#000"}
+                />
+              )}
             </View>
 
+            {/* Sub Text */}
             <Text style={themeStyles.subText}>{device.sub}</Text>
 
             {/* Progress Bar */}
-            <View style={{ marginTop: 10 }}>
-              <Text style={[themeStyles.subText, { marginBottom: 4 }]}>Progress: {device.progress || 0}%</Text>
-              <View style={{ height: 10, width: "100%", backgroundColor: "#334155", borderRadius: 5 }}>
-                <View
-                  style={{
-                    height: "100%",
-                    width: `${device.progress || 0}%`,
-                    backgroundColor: "#38bdf8",
-                    borderRadius: 5,
-                  }}
-                />
+            {["Living Room Thermostat", "Kitchen Lights", "Garden Sprinkler"].includes(device.name) && (
+              <View style={{ marginTop: 10 }}>
+                <Text style={[themeStyles.subText, { marginBottom: 4 }]}>
+                  Progress: {device.progress || 0}%
+                </Text>
+                <View style={{ height: 10, width: "100%", backgroundColor: "#334155", borderRadius: 5 }}>
+                  <View
+                    style={{
+                      height: "100%",
+                      width: `${device.progress || 0}%`,
+                      backgroundColor: "#38bdf8",
+                      borderRadius: 5,
+                    }}
+                  />
+                </View>
               </View>
-            </View>
+            )}
           </TouchableOpacity>
         ))
       )}
