@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ScrollView, Text, TextInput, Button, Switch, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -6,68 +6,74 @@ import { useTheme } from "../ThemeContext";
 
 export default function DetailsScreen({ route, navigation }) {
   const { themeStyles } = useTheme();
-  const { index, device } = route.params;
+  const { index } = route.params;
+  const [device, setDevice] = useState(null);
+  const [value, setValue] = useState("");
+  const [sub, setSub] = useState("");
+  const [progress, setProgress] = useState(0);
+  const [isOn, setIsOn] = useState(false);
 
-  // Device-specific states
-  const [value, setValue] = useState(device.value); // numeric or text
-  const [sub, setSub] = useState(device.sub);
-  const [progress, setProgress] = useState(device.progress || 0);
-  const [isOn, setIsOn] = useState(device.isOn || false);
+  useEffect(() => {
+    const loadDevice = async () => {
+      const saved = await AsyncStorage.getItem("devices");
+      const devices = saved ? JSON.parse(saved) : [];
+      const d = devices[index];
+      setDevice(d);
+      setValue(d.value);
+      setSub(d.sub);
+      setProgress(d.progress || 0);
+      setIsOn(d.isOn || false);
+    };
+    loadDevice();
+  }, []);
 
-  // Determine if value is numeric with %
-  const numericValueDevices = ["Living Room Thermostat", "Kitchen Lights"];
-  const showProgressDevices = ["Living Room Thermostat", "Kitchen Lights", "Garden Sprinkler"];
-  const toggleDevices = ["Living Room Thermostat", "Kitchen Lights", "Garden Sprinkler", "Smart Door Lock"];
+  const addNotification = async (text) => {
+    const saved = await AsyncStorage.getItem("notifications");
+    const notifArray = saved ? JSON.parse(saved) : [];
+    notifArray.push({ id: Date.now(), text });
+    await AsyncStorage.setItem("notifications", JSON.stringify(notifArray));
+  };
 
   const saveChanges = async () => {
-    const savedDevices = await AsyncStorage.getItem("devices");
-    let devices = savedDevices ? JSON.parse(savedDevices) : [];
-    devices[index] = {
-      ...devices[index],
-      value,
-      sub,
-      progress: Number(progress),
-      isOn,
-    };
+    const saved = await AsyncStorage.getItem("devices");
+    const devices = saved ? JSON.parse(saved) : [];
+    devices[index] = { ...device, value, sub, progress: Number(progress), isOn };
     await AsyncStorage.setItem("devices", JSON.stringify(devices));
+
+    await addNotification(`${device.name} updated: ${value}`);
     navigation.goBack();
   };
 
-  const toggleSwitch = () => {
+  const toggleSwitch = async () => {
     const newStatus = !isOn;
     setIsOn(newStatus);
 
-    if (device.name === "Smart Door Lock") {
-      setValue(newStatus ? "Locked" : "Unlocked");
-    } else {
-      setValue(newStatus ? "On" : "Off");
-    }
+    let newValue;
+    if (device.name === "Smart Door Lock") newValue = newStatus ? "Locked" : "Unlocked";
+    else newValue = newStatus ? "On" : "Off";
+
+    setValue(newValue);
+    const saved = await AsyncStorage.getItem("devices");
+    const devices = saved ? JSON.parse(saved) : [];
+    devices[index] = { ...device, value: newValue, isOn: newStatus };
+    await AsyncStorage.setItem("devices", JSON.stringify(devices));
+
+    await addNotification(`${device.name} ${newValue}`);
   };
+
+  if (!device) return null;
 
   return (
     <ScrollView style={themeStyles.container}>
       <MaterialCommunityIcons name={device.icon} size={50} color="#38bdf8" />
-      
-      {/* Device Name */}
+
       <Text style={themeStyles.cardTitle}>Device Name</Text>
       <Text style={[themeStyles.subText, { marginBottom: 12 }]}>{device.name}</Text>
 
-      {/* Sub Text */}
-      <Text style={themeStyles.cardTitle}>
-        {device.name === "Living Room Thermostat" ? "Humidity" :
-         device.name === "Kitchen Lights" ? "Brightness" :
-         device.name === "Security Camera" ? "Live Feed" :
-         device.name === "Garden Sprinkler" ? "Water Schedule" :
-         device.name === "Smart Door Lock" ? "Status" : "Sub Text"}
-      </Text>
-      <TextInput
-        value={sub}
-        onChangeText={setSub}
-        style={themeStyles.input}
-      />
+      <Text style={themeStyles.cardTitle}>Sub Text</Text>
+      <TextInput value={sub} onChangeText={setSub} style={themeStyles.input} />
 
-      {/* Value Input */}
-      {numericValueDevices.includes(device.name) && (
+      {["Living Room Thermostat", "Kitchen Lights"].includes(device.name) && (
         <>
           <Text style={themeStyles.cardTitle}>
             {device.name === "Living Room Thermostat" ? "Temperature" : "Brightness"}
@@ -78,12 +84,10 @@ export default function DetailsScreen({ route, navigation }) {
             onChangeText={(text) => setValue(text.replace(/[^0-9]/g, ""))}
             style={themeStyles.input}
           />
-          
         </>
       )}
 
-      {/* Toggle for ON/OFF devices */}
-      {toggleDevices.includes(device.name) && (
+      {["Living Room Thermostat", "Kitchen Lights", "Garden Sprinkler", "Smart Door Lock"].includes(device.name) && (
         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 20 }}>
           <Text style={{ color: themeStyles.subText.color, marginRight: 10 }}>
             {device.name === "Smart Door Lock" ? "Locked / Unlocked" : "Toggle On/Off"}
@@ -97,8 +101,7 @@ export default function DetailsScreen({ route, navigation }) {
         </View>
       )}
 
-      {/* Progress Bar */}
-      {showProgressDevices.includes(device.name) && (
+      {["Living Room Thermostat", "Kitchen Lights", "Garden Sprinkler"].includes(device.name) && (
         <>
           <Text style={themeStyles.cardTitle}>Progress (%)</Text>
           <TextInput
@@ -107,9 +110,6 @@ export default function DetailsScreen({ route, navigation }) {
             onChangeText={(text) => setProgress(text.replace(/[^0-9]/g, ""))}
             style={themeStyles.input}
           />
-          <View style={{ height: 10, width: "100%", backgroundColor: "#334155", borderRadius: 5, marginTop: 8, marginBottom: 20 }}>
-            <View style={{ height: "100%", width: `${progress}%`, backgroundColor: "#38bdf8", borderRadius: 5 }} />
-          </View>
         </>
       )}
 

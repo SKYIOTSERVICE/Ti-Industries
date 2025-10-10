@@ -1,25 +1,42 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../ThemeContext";
 
 export default function NotificationsScreen() {
   const { themeStyles } = useTheme();
+  const [notifications, setNotifications] = useState([]);
 
-  const notifications = [
-    { id: 1, text: "Thermostat temperature updated to 21°C" },
-    { id: 2, text: "Kitchen lights turned ON" },
-    { id: 3, text: "Security camera is now online" },
-    { id: 4, text: "Privacy mode enabled" },
-  ];
+  useEffect(() => {
+    const loadNotifications = async () => {
+      const saved = await AsyncStorage.getItem("notifications");
+      if (saved) {
+        const notifArray = JSON.parse(saved);
+        setNotifications(notifArray);
+
+        // Clear notifications after reading
+        await AsyncStorage.removeItem("notifications");
+      }
+    };
+
+    loadNotifications();
+  }, []);
 
   return (
     <ScrollView style={themeStyles.container}>
       <Text style={themeStyles.header}>🔔 Notifications</Text>
-      {notifications.map((item) => (
-        <View key={item.id} style={themeStyles.card}>
-          <Text style={themeStyles.cardTitle}>{item.text}</Text>
-        </View>
-      ))}
+
+      {notifications.length === 0 ? (
+        <Text style={[themeStyles.subText, { textAlign: "center", marginTop: 20 }]}>
+          No new notifications
+        </Text>
+      ) : (
+        notifications.map((item) => (
+          <View key={item.id} style={themeStyles.card}>
+            <Text style={themeStyles.cardTitle}>{item.text}</Text>
+          </View>
+        ))
+      )}
     </ScrollView>
   );
 }

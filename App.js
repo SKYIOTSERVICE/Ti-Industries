@@ -1,6 +1,5 @@
-// App.js
 import React, { useState, useEffect } from "react";
-import { View, ActivityIndicator, Button, Alert } from "react-native";
+import { View, ActivityIndicator, Button, Alert, Text } from "react-native";
 import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -8,7 +7,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { auth } from "./firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-
 import { ThemeContext } from "./ThemeContext";
 
 // Screens
@@ -25,7 +23,7 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 // --- Dashboard Stack ---
-function DashboardStack() {
+function DashboardStack({ navigation }) {
   const handleLogout = async () => {
     Alert.alert(
       "Logout",
@@ -88,8 +86,23 @@ function ProfileStack() {
   );
 }
 
-// --- Main Tabs ---
+// --- Main Tabs with Notification Badge ---
 function MainTabs({ darkMode }) {
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Load unread notifications count
+  useEffect(() => {
+    const loadNotifications = async () => {
+      const saved = await AsyncStorage.getItem("notifications");
+      const notifications = saved ? JSON.parse(saved) : [];
+      setUnreadCount(notifications.length);
+    };
+
+    loadNotifications();
+    const interval = setInterval(loadNotifications, 1000); // update badge every second
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -105,7 +118,17 @@ function MainTabs({ darkMode }) {
         },
       })}
     >
-      <Tab.Screen name="Home" component={DashboardStack} />
+      <Tab.Screen
+        name="Home"
+        component={DashboardStack}
+        options={{
+          tabBarBadge: unreadCount > 0 ? unreadCount : null,
+          tabBarBadgeStyle: {
+            backgroundColor: "#f87171",
+            color: "#fff",
+          },
+        }}
+      />
       <Tab.Screen name="Profile" component={ProfileStack} />
     </Tab.Navigator>
   );
@@ -186,10 +209,6 @@ const darkThemeStyles = {
   cardTitle: { fontSize: 16, fontWeight: "600", color: "#e2e8f0" },
   value: { fontSize: 22, fontWeight: "bold", color: "#fff" },
   subText: { fontSize: 14, color: "#94a3b8", marginTop: 4 },
-  detailsContainer: { flex: 1, backgroundColor: "#0f172a", justifyContent: "center", alignItems: "center" },
-  detailsTitle: { fontSize: 22, fontWeight: "bold", color: "#fff", marginTop: 20 },
-  detailsValue: { fontSize: 28, fontWeight: "bold", color: "#38bdf8", marginTop: 10 },
-  detailsSub: { fontSize: 16, color: "#94a3b8", marginTop: 6 },
   input: {
     backgroundColor: "#fff",
     color: "#000",
@@ -199,7 +218,6 @@ const darkThemeStyles = {
     borderColor: "#334155",
     marginBottom: 12,
   },
-  settingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#1e293b", padding: 16, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: "#334155" },
 };
 
 const lightThemeStyles = {
@@ -210,10 +228,6 @@ const lightThemeStyles = {
   cardTitle: { fontSize: 16, fontWeight: "600", color: "#0f172a" },
   value: { fontSize: 22, fontWeight: "bold", color: "#0f172a" },
   subText: { fontSize: 14, color: "#475569", marginTop: 4 },
-  detailsContainer: { flex: 1, backgroundColor: "#f8fafc", justifyContent: "center", alignItems: "center" },
-  detailsTitle: { fontSize: 22, fontWeight: "bold", color: "#0f172a", marginTop: 20 },
-  detailsValue: { fontSize: 28, fontWeight: "bold", color: "#2563eb", marginTop: 10 },
-  detailsSub: { fontSize: 16, color: "#475569", marginTop: 6 },
   input: {
     backgroundColor: "#000",
     color: "#fff",
@@ -223,5 +237,4 @@ const lightThemeStyles = {
     borderColor: "#cbd5e1",
     marginBottom: 12,
   },
-  settingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#e2e8f0", padding: 16, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: "#cbd5e1" },
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { ScrollView, Text, TouchableOpacity, View, Button } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "../ThemeContext";
@@ -7,13 +7,22 @@ import { useTheme } from "../ThemeContext";
 export default function AddDevicesScreen({ navigation }) {
   const { themeStyles } = useTheme();
   const [selectedDevices, setSelectedDevices] = useState([]);
-  const availableDevices = [
+  const [availableDevices, setAvailableDevices] = useState([
     { name: "Living Room Thermostat", value: "21°C", sub: "Humidity: 45%", icon: "thermometer", progress: 50, isOn: true },
     { name: "Kitchen Lights", value: "On", sub: "Brightness: 80%", icon: "lightbulb-on-outline", progress: 75, isOn: true },
     { name: "Security Camera", value: "Online", sub: "Live Feed", icon: "cctv", progress: 90, isOn: true },
     { name: "Smart Door Lock", value: "Locked", sub: "Status: Secure", icon: "lock", progress: 100, isOn: false },
     { name: "Garden Sprinkler", value: "Off", sub: "Watering schedule", icon: "watering-can", progress: 30, isOn: false },
-  ];
+  ]);
+
+  // Load already selected devices to prevent duplicates
+  useEffect(() => {
+    const loadSelected = async () => {
+      const saved = await AsyncStorage.getItem("devices");
+      if (saved) setSelectedDevices(JSON.parse(saved));
+    };
+    loadSelected();
+  }, []);
 
   const toggleSelect = (device) => {
     if (selectedDevices.find((d) => d.name === device.name)) {
@@ -24,17 +33,8 @@ export default function AddDevicesScreen({ navigation }) {
   };
 
   const saveDevices = async () => {
-    const savedDevices = await AsyncStorage.getItem("devices");
-    let devices = savedDevices ? JSON.parse(savedDevices) : [];
-    
-    // Avoid duplicates
-    selectedDevices.forEach((d) => {
-      if (!devices.find((item) => item.name === d.name)) {
-        devices.push(d);
-      }
-    });
-
-    await AsyncStorage.setItem("devices", JSON.stringify(devices));
+    // Only save selected devices, avoiding duplicates
+    await AsyncStorage.setItem("devices", JSON.stringify(selectedDevices));
     navigation.goBack(); // return to dashboard
   };
 
@@ -63,7 +63,29 @@ export default function AddDevicesScreen({ navigation }) {
         );
       })}
 
-      <Button title="Save Devices" onPress={saveDevices} />
+      {/* Custom styled button */}
+      <TouchableOpacity
+        onPress={saveDevices}
+        disabled={selectedDevices.length === 0}
+        style={{
+          backgroundColor: selectedDevices.length > 0 ? "#38bdf8" : "#94a3b8",
+          paddingVertical: 14,
+          borderRadius: 10,
+          alignItems: "center",
+          marginTop: 20,
+          opacity: selectedDevices.length > 0 ? 1 : 0.6,
+        }}
+      >
+        <Text
+          style={{
+            color: "#fff", // text color
+            fontSize: 16,
+            fontWeight: "bold",
+          }}
+        >
+          {selectedDevices.length > 0 ? "Save Selected Devices" : "Select Devices to Save"}
+        </Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }
